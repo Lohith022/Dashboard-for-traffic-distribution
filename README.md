@@ -43,28 +43,6 @@ This project demonstrates **core cloud computing concepts** such as:
 ## 🏗️ System Architecture
 Visitors Simulation → Server Distribution Logic → Streamlit Dashboard
 
-shell
-Copy code
-
-### Diagram:
-+-----------------------+
-| Visitor Generator |
-+----------+------------+
-↓
-+-----------------------+
-| Server Allocation |
-| (4 Servers, 20 slots) |
-+----------+------------+
-↓
-+-----------------------+
-| Streamlit Dashboard |
-| (Bar + Pie Charts) |
-+-----------------------+
-
-yaml
-Copy code
-
----
 
 ## 🚀 Setup and Run Locally
 
