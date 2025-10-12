@@ -1,65 +1,56 @@
 import streamlit as st
+import requests
 import pandas as pd
-import altair as alt
-import random
+import plotly.express as px
 import time
 
-# List of servers for our simulation
-servers = ["Server A", "Server B", "Server C", "Server D", "Server E"]
+st.set_page_config(page_title="Traffic Distribution Dashboard", layout="wide")
 
-# --- Function to generate random traffic data ---
-def generate_traffic():
-    """Generates a dictionary with random traffic data for each server."""
-    return {server: random.randint(50, 200) for server in servers}
+# Your live servers
+SERVERS = {
+        "Server-A": "https://servera-8jhq.onrender.com/metrics",
+    "Server-B": "https://serverb-0r4o.onrender.com/metrics",
+    "Server-C": "https://serverc-acln.onrender.com/metrics"
+}
 
-# --- Streamlit Dashboard Layout ---
-st.set_page_config(layout="wide")
-st.title("Server Traffic Dashboard")
-st.write("Simulated traffic distribution between servers. The data updates every 5 seconds.")
+REFRESH_INTERVAL = 5
 
-# Create placeholders for our charts so we can update them in a loop
-chart_placeholder = st.empty()
+st.title("🚦 Real-Time Traffic Distribution Dashboard")
 
-# Run the dashboard and update charts every few seconds
+placeholder = st.empty()
+
 while True:
-    # Simulate new traffic data
-    traffic = generate_traffic()
-    df = pd.DataFrame({
-        "Server": list(traffic.keys()),
-        "Requests": list(traffic.values())
-    })
+    data = []
+    for name, url in SERVERS.items():
+        try:
+            res = requests.get(url, timeout=5)
+            if res.status_code == 200:
+                metrics = res.json()
+                data.append(metrics)
+            else:
+                data.append({"server_name": name, "requests": 0})
+        except Exception:
+            data.append({"server_name": name, "requests": 0})
 
-    # --- Create the Altair charts ---
-    
-    # Bar chart
-    bar_chart = alt.Chart(df).mark_bar(
-        cornerRadiusTopLeft=5, 
-        cornerRadiusTopRight=5
-    ).encode(
-        x=alt.X('Server', axis=None),
-        y='Requests',
-        color=alt.Color('Server', legend=None),
-        tooltip=['Server', 'Requests']
-    ).properties(
-        title="Traffic by Server"
-    )
+    df = pd.DataFrame(data)
 
-    # Pie chart
-    pie_chart = alt.Chart(df).mark_arc(outerRadius=120).encode(
-        theta=alt.Theta("Requests", stack=True),
-        color=alt.Color("Server"),
-        order=alt.Order("Requests", sort="descending"),
-        tooltip=["Server", "Requests"]
-    ).properties(
-        title="Traffic Distribution (Total)"
-    )
+    with placeholder.container():
+        col1, col2 = st.columns([2, 1])
 
-    # Combine charts and display in a single column
-    col1, col2 = st.columns(2)
-    with col1:
-        st.altair_chart(bar_chart, use_container_width=True)
-    with col2:
-        st.altair_chart(pie_chart, use_container_width=True)
+        with col1:
+            st.subheader("📊 Requests Handled per Server")
+            bar_fig = px.bar(df, x="server_name", y="requests",
+                             color="server_name", text="requests",
+                             title="Traffic Volume (Requests)")
+            st.plotly_chart(bar_fig, use_container_width=True)
 
-    # Wait for 5 seconds before the next update
-    time.sleep(5)
+        with col2:
+            st.subheader("🍕 Traffic Share")
+            pie_fig = px.pie(df, names="server_name", values="requests",
+                             title="Traffic Distribution (%)")
+            st.plotly_chart(pie_fig, use_container_width=True)
+
+        st.caption(f"🔄 Refreshing every {REFRESH_INTERVAL} seconds")
+
+    time.sleep(REFRESH_INTERVAL)
+    st.rerun()
